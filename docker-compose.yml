@@ -80,6 +80,41 @@ services:
     networks:
       - monitoring
 
+  producer:
+    build: ./producer
+    container_name: producer
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+    ports:
+      - "8001:8001"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - monitoring
+
+  consumer:
+    build: ./consumer
+    container_name: consumer
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+      DATABASE_URL: "postgresql://admin:secret@postgres:5432/app_db"
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - monitoring
+
 networks:
   monitoring:
     driver: bridge
