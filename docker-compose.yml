@@ -67,11 +67,14 @@ services:
   grafana:
     image: grafana/grafana:latest
     container_name: grafana
-    ports:
-      - "3000:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_AUTH_PROXY_ENABLED=true
+      - GF_AUTH_PROXY_HEADER_NAME=X-WEBAUTH-USER
+      - GF_AUTH_PROXY_HEADER_PROPERTY=username
+      - GF_AUTH_PROXY_AUTO_SIGN_UP=true
+      - GF_USERS_AUTO_ASSIGN_ORG_ROLE=Admin
     volumes:
       - grafana_data:/var/lib/grafana
       - ./config/grafana/provisioning:/etc/grafana/provisioning
@@ -150,6 +153,27 @@ services:
     networks:
       - monitoring
 
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    volumes:
+      - auth_data:/data
+    networks:
+      - monitoring
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth-service
+      - grafana
+    networks:
+      - monitoring
+
 networks:
   monitoring:
     driver: bridge
@@ -158,3 +182,4 @@ volumes:
   postgres_data:
   prometheus_data:
   grafana_data:
+  auth_data:
